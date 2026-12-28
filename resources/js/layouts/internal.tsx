@@ -198,6 +198,7 @@ function Notifikasi() {
                 <div>
                     <div className="flex items-center justify-between px-3 py-2">
                         <p className="text-sm font-semibold">Notifikasi</p>
+                        <div className="flex items-center gap-3">
                         {notifikasi.belum > 0 && (
                             <button type="button" onClick={() => router
                                     // Langsung tampak dibaca; Inertia mengembalikannya bila server gagal.
@@ -206,6 +207,10 @@ function Notifikasi() {
                                 Tandai semua dibaca
                             </button>
                         )}
+                            <Link href="/notifikasi" onClick={tutup} className="text-xs font-medium text-link hover:underline">
+                                Lihat semua
+                            </Link>
+                        </div>
                     </div>
                     {notifikasi.daftar.length ? (
                         <ul className="max-h-96 overflow-y-auto" onClick={tutup}>

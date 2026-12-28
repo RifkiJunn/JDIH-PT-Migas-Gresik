@@ -83,9 +83,10 @@ export const INSTANSI = {
     pengembang: 'Telkom University Surabaya',
 };
 
-/** Halaman Kredit. Ganti dengan nama dan peran anggota tim yang sebenarnya. */
+/** Halaman Kredit. */
 export const TIM: { nama: string; peran: string; nim?: string; github?: string }[] = [
-    { nama: 'Rifki', peran: 'Full-stack developer', github: 'RifkiJunn' },
-    { nama: 'Nama Anggota', peran: 'Peran' },
-    { nama: 'Nama Anggota', peran: 'Peran' },
+    { nama: 'Aimee Fatima Flowrenci Putri N', peran: 'Full-stack developer' },
+    { nama: 'Rifki Junianto Putra', peran: 'Full-stack developer', github: 'RifkiJunn' },
+    { nama: 'Julius Christian Denny Panjaitan', peran: 'Full-stack developer' },
+    { nama: 'Diana Iffatul Insyirah', peran: 'Full-stack developer' },
 ];

@@ -73,4 +73,18 @@ class MasukanUserTest extends TestCase
         $n = new Pemberitahuan('Halo', '/dashboard');
         $this->assertSame(['database', 'mail'], $n->via(new User));
     }
+
+    public function test_pusat_notifikasi_menampilkan_dan_menyaring_milik_sendiri(): void
+    {
+        $u = $this->akun('karyawan.legal@ptgm.test');
+        $u->notifyNow(new Pemberitahuan('Satu', '/dashboard'), ['database']);
+        $u->notifyNow(new Pemberitahuan('Dua', '/dashboard'), ['database']);
+        $u->notifications()->first()->markAsRead();
+        $this->akun('manajer.legal@ptgm.test')->notifyNow(new Pemberitahuan('Orang lain', '/dashboard'), ['database']);
+
+        $this->actingAs($u)->get('/notifikasi')->assertOk()
+            ->assertInertia(fn ($p) => $p->component('notifikasi/index')->has('daftar.data', 2)->where('jumlah.belum', 1));
+        $this->get('/notifikasi?filter=belum')
+            ->assertInertia(fn ($p) => $p->has('daftar.data', 1)->where('filter', 'belum'));
+    }
 }
