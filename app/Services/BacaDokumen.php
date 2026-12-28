@@ -80,6 +80,8 @@ class BacaDokumen
 
         $isi = [
             'temperature' => 0,
+            // Sebagian router (mis. 9router) mengirim stream bila tidak diminta tegas, padahal kita membaca satu JSON utuh.
+            'stream' => false,
             // Keluaran hanya metadata singkat. Tanpa batas, OpenRouter memesan saldo untuk 65 ribu token (402).
             'max_tokens' => 2000,
             'messages' => [
