@@ -9,15 +9,16 @@ import { AKSI, cx, tanggal, ukuran, useShared, waktuLalu } from '@/lib';
 import type { Dokumen, Opsi, Sifat, Status } from '@/types';
 
 type Props = {
-    dokumen: Dokumen & { sumber: 'pengajuan' | 'eksisting'; berkas_ukuran: number | null; selesai_pada: string | null };
+    dokumen: Dokumen & { sumber: 'pengajuan' | 'eksisting'; berkas_ukuran: number | null; selesai_pada: string | null; tampil_beranda: boolean };
     riwayat: { id: number; aksi: string; catatan: string | null; oleh: string; peran: string; waktu: string }[];
-    boleh: { ubah: boolean; hapus: boolean; batalkan: boolean; putus: boolean; putus_gm: boolean; selesaikan: boolean; unduh: boolean };
+    boleh: { beranda: boolean; ubah: boolean; hapus: boolean; batalkan: boolean; putus: boolean; putus_gm: boolean; selesaikan: boolean; unduh: boolean };
     kategori: Opsi[];
 };
 
 export default function DetailInternal({ dokumen: d, riwayat, boleh, kategori }: Props) {
     const { auth } = useShared();
     const [konfirmasi, setKonfirmasi] = useState<'hapus' | 'batalkan' | null>(null);
+    const [mengatur, setMengatur] = useState(false);
     const jejak: [string, string][] = d.status === 'selesai'
         ? [[auth!.user.peran === 'admin' ? 'Akan Berakhir' : 'Arsip Dokumen', auth!.user.peran === 'admin' ? '/akan-berakhir' : '/arsip']]
         : boleh.putus ? [['Approval', '/approval']] : [['Pengajuan Saya', '/pengajuan']];
@@ -57,6 +58,22 @@ export default function DetailInternal({ dokumen: d, riwayat, boleh, kategori }:
                 </span>
                 {d.status === 'selesai' && d.sifat === 'eksternal' && (
                     <a href={`/dokumen/${d.id}`} className="inline-flex items-center gap-1 text-sm font-medium text-link hover:underline">Lihat di portal <ExternalLink className="size-3.5" /></a>
+                )}
+                {boleh.beranda && (
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-sm sm:ml-auto" title="Bila tidak dicentang, dokumen tetap ada di daftar dan pencarian portal.">
+                        <input
+                            type="checkbox"
+                            className="size-4 accent-[var(--primary)]"
+                            checked={d.tampil_beranda}
+                            disabled={mengatur}
+                            onChange={(e) => router.put(`/arsip/${d.id}/beranda`, { tampil: e.target.checked }, {
+                                preserveScroll: true,
+                                onStart: () => setMengatur(true),
+                                onFinish: () => setMengatur(false),
+                            })}
+                        />
+                        Tampilkan di beranda portal
+                    </label>
                 )}
             </div>
 

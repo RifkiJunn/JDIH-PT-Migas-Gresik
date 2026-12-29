@@ -41,6 +41,7 @@ Route::middleware('auth')->group(function () {
     Route::get('akan-berakhir', [ArsipController::class, 'akanBerakhir']);
     Route::get('arsip/ekspor', [ArsipController::class, 'ekspor']);
     Route::get('arsip/{document}', [ArsipController::class, 'show']);
+    Route::put('arsip/{document}/beranda', [ArsipController::class, 'beranda']);
     Route::get('notifikasi', [NotifikasiController::class, 'index']);
     Route::post('notifikasi/baca-semua', [NotifikasiController::class, 'bacaSemua']);
     Route::get('notifikasi/{id}', [NotifikasiController::class, 'buka']);

@@ -15,12 +15,13 @@ class PublikController extends Controller
 {
     public function beranda(): Response
     {
-        $publik = fn () => Document::visibleTo(null)->untukDaftar();
+        // Dokumen yang disembunyikan dari beranda tetap ada di daftar dan pencarian.
+        $publik = fn () => Document::visibleTo(null)->where('tampil_beranda', true)->untukDaftar();
 
         return Inertia::render('publik/beranda', [
             'kategori' => $this->kategori(),
-            'terbaru' => $publik()->latest('selesai_pada')->limit(5)->get()->map->ringkas(),
-            'terpopuler' => $publik()->orderByDesc('dilihat')->limit(5)->get()->map->ringkas(),
+            'terbaru' => $publik()->latest('selesai_pada')->limit(5)->get()->map->ringkasPublik(),
+            'terpopuler' => $publik()->orderByDesc('dilihat')->limit(5)->get()->map->ringkasPublik(),
             'tahun' => $this->daftarTahun(),
             'statistik' => [
                 'dokumen' => Document::visibleTo(null)->count(),
@@ -39,7 +40,7 @@ class PublikController extends Controller
             ->when(($filter['urut'] ?? null) === 'populer', fn ($q) => $q->orderByDesc('dilihat'), fn ($q) => $q->latest('tanggal_surat'))
             ->orderByDesc('id')
             ->paginate(10)->withQueryString()
-            ->through(fn (Document $d) => $d->ringkas());
+            ->through(fn (Document $d) => $d->ringkasPublik());
 
         return Inertia::render('publik/dokumen', [
             'dokumen' => $dokumen,
@@ -67,9 +68,9 @@ class PublikController extends Controller
         $document->load('category', 'division', 'pengaju');
 
         return Inertia::render('publik/detail', [
-            'dokumen' => $document->ringkas() + ['abstrak' => $document->abstrak, 'dilihat' => $document->dilihat],
+            'dokumen' => $document->ringkasPublik() + ['abstrak' => $document->abstrak, 'dilihat' => $document->dilihat],
             'terkait' => Document::visibleTo(null)->where('category_id', $document->category_id)->whereKeyNot($document->id)
-                ->untukDaftar()->latest('tanggal_surat')->limit(4)->get()->map->ringkas(),
+                ->untukDaftar()->latest('tanggal_surat')->limit(4)->get()->map->ringkasPublik(),
         ]);
     }
 

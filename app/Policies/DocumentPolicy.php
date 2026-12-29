@@ -79,6 +79,13 @@ class DocumentPolicy
         };
     }
 
+    /** Tampilkan atau sembunyikan dokumen publik di beranda portal. */
+    public function aturBeranda(User $user, Document $doc): bool
+    {
+        return $doc->status === Status::Selesai && $doc->sifat === Sifat::Eksternal
+            && ($doc->submitted_by === $user->id || $user->berperan(Peran::Gm, Peran::Admin));
+    }
+
     /** Upload scan ber-TTD dan lengkapi metadata final. */
     public function finalize(User $user, Document $doc): bool
     {

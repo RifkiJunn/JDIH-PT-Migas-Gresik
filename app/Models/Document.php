@@ -32,6 +32,7 @@ class Document extends Model
             'tanggal_berakhir' => 'date',
             'selesai_pada' => 'datetime',
             'diingatkan_pada' => 'datetime',
+            'tampil_beranda' => 'boolean',
         ];
     }
 
@@ -208,5 +209,11 @@ class Document extends Model
             'pengaju' => $this->pengaju->name,
             'diperbarui' => $this->updated_at?->toIso8601String(),
         ];
+    }
+
+    /** Untuk portal: tanpa departemen dan nama pengaju, yang hanya urusan internal. */
+    public function ringkasPublik(): array
+    {
+        return array_diff_key($this->ringkas(), ['divisi' => 0, 'pengaju' => 0]);
     }
 }
