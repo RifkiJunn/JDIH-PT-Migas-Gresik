@@ -74,6 +74,7 @@ Route::middleware('auth')->group(function () {
         Route::get('akun', [PenggunaController::class, 'index']);
         Route::post('akun', [PenggunaController::class, 'store']);
         Route::put('akun/{user}', [PenggunaController::class, 'update']);
+        Route::delete('akun/{user}', [PenggunaController::class, 'destroy']);
         Route::get('master', [MasterController::class, 'index']);
         Route::post('master/{jenis}', [MasterController::class, 'store'])->whereIn('jenis', ['kategori', 'divisi']);
         Route::put('master/{jenis}/{id}', [MasterController::class, 'update'])->whereIn('jenis', ['kategori', 'divisi'])->whereNumber('id');

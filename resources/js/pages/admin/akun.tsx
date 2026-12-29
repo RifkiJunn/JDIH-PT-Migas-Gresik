@@ -1,9 +1,10 @@
-import { useForm } from '@inertiajs/react';
-import { Pencil, UserPlus, Users } from 'lucide-react';
+import { router, useForm } from '@inertiajs/react';
+import { Pencil, Trash2, UserPlus, Users } from 'lucide-react';
 import { useState } from 'react';
 import { BarFilter } from '@/components/tabel';
 import { Dialog, Input, Kolom, Kosong, Lencana, Panel, Penomoran, Pilih, Tombol } from '@/components/ui';
 import { Kepala } from '@/layouts/internal';
+import { useShared } from '@/lib';
 import type { Halaman, Opsi, Peran } from '@/types';
 
 type Akun = { id: number; name: string; email: string; peran: Peran; peran_label: string; division_id: number | null; divisi: string | null; input_eksisting: boolean; aktif: boolean };
@@ -11,7 +12,10 @@ type Akun = { id: number; name: string; email: string; peran: Peran; peran_label
 const PERAN: [Peran, string][] = [['karyawan', 'Karyawan'], ['manajer', 'Manajer'], ['gm', 'GM'], ['admin', 'Admin']];
 
 export default function KelolaAkun({ akun, divisi, filter }: { akun: Halaman<Akun>; divisi: Opsi[]; filter: { q: string } }) {
+    const saya = useShared().auth!.user.id;
     const [edit, setEdit] = useState<Akun | 'baru' | null>(null);
+    const [hapus, setHapus] = useState<Akun | null>(null);
+    const [menghapus, setMenghapus] = useState(false);
 
     return (
         <>
@@ -43,8 +47,11 @@ export default function KelolaAkun({ akun, divisi, filter }: { akun: Halaman<Aku
                                         </td>
                                         <td className="hidden px-4 py-3 text-muted md:table-cell">{a.divisi ?? '–'}</td>
                                         <td className="px-4 py-3">{a.aktif ? <Lencana nada="success">Aktif</Lencana> : <Lencana>Nonaktif</Lencana>}</td>
-                                        <td className="px-4 py-3 text-right">
+                                        <td className="px-4 py-3 text-right whitespace-nowrap">
                                             <Tombol varian="ghost" ukuran="sm" onClick={() => setEdit(a)} aria-label={`Ubah ${a.name}`}><Pencil /> Ubah</Tombol>
+                                            {a.id !== saya && (
+                                                <Tombol varian="ghost" ukuran="sm" className="text-danger" onClick={() => setHapus(a)} aria-label={`Hapus ${a.name}`}><Trash2 /> Hapus</Tombol>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}
@@ -58,6 +65,25 @@ export default function KelolaAkun({ akun, divisi, filter }: { akun: Halaman<Aku
             <Penomoran halaman={akun} />
             <Dialog buka={edit !== null} tutup={() => setEdit(null)} judul={edit === 'baru' ? 'Tambah akun' : 'Ubah akun'}>
                 {edit && <FormAkun key={edit === 'baru' ? 0 : edit.id} akun={edit === 'baru' ? null : edit} divisi={divisi} selesai={() => setEdit(null)} />}
+            </Dialog>
+            <Dialog buka={hapus !== null} tutup={() => setHapus(null)} judul="Hapus akun ini?">
+                <p className="text-muted">
+                    Akun <span className="font-medium text-ink">{hapus?.name}</span> ({hapus?.email}) dihapus permanen. Akun yang sudah punya riwayat dokumen atau aktivitas hanya bisa dinonaktifkan.
+                </p>
+                <div className="mt-5 flex justify-end gap-2">
+                    <Tombol varian="secondary" onClick={() => setHapus(null)}>Batal</Tombol>
+                    <Tombol
+                        varian="danger"
+                        memuat={menghapus}
+                        onClick={() => router.delete(`/admin/akun/${hapus!.id}`, {
+                            preserveScroll: true,
+                            onStart: () => setMenghapus(true),
+                            onFinish: () => { setMenghapus(false); setHapus(null); },
+                        })}
+                    >
+                        Hapus akun
+                    </Tombol>
+                </div>
             </Dialog>
         </>
     );

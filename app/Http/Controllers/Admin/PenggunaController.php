@@ -6,14 +6,17 @@ use App\Enums\Peran;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Division;
+use App\Models\Document;
+use App\Models\DocumentLog;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 
-/** FR-09: tambah, ubah, nonaktifkan akun; atur peran, divisi, dan penunjukan Modul II. */
+/** FR-09: tambah, ubah, nonaktifkan, hapus akun; atur peran, divisi, dan penunjukan Modul II. */
 class PenggunaController extends Controller
 {
     public function index(Request $request)
@@ -73,6 +76,28 @@ class PenggunaController extends Controller
         }
 
         return back()->with('sukses', "Akun {$user->name} diperbarui.");
+    }
+
+    /** Hanya akun tanpa riwayat kerja; selain itu dinonaktifkan supaya jejak pengajuan dan approval tetap utuh. */
+    public function destroy(Request $request, User $user)
+    {
+        if ($user->is($request->user())) {
+            return back()->with('error', 'Anda tidak bisa menghapus akun sendiri.');
+        }
+
+        if (Document::where('submitted_by', $user->id)->exists()
+            || DocumentLog::where('user_id', $user->id)->exists()
+            || ActivityLog::where('user_id', $user->id)->where('aksi', '!=', 'login')->exists()) {
+            return back()->with('error', "Akun {$user->name} sudah punya riwayat dokumen atau aktivitas, jadi tidak bisa dihapus. Nonaktifkan lewat tombol Ubah.");
+        }
+
+        DB::transaction(function () use ($user) {
+            $user->notifications()->delete();
+            $user->delete();
+            ActivityLog::catat('hapus_akun', "Menghapus akun {$user->name} ({$user->email})");
+        });
+
+        return back()->with('sukses', "Akun {$user->name} dihapus.");
     }
 
     private function validasi(Request $request, array $tambahan): array

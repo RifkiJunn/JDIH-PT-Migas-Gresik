@@ -19,7 +19,7 @@ class LogController extends Controller
                 ->latest('id')->paginate(30)->withQueryString()
                 ->through(fn (ActivityLog $l) => [
                     'id' => $l->id, 'aksi' => $l->aksi, 'keterangan' => $l->keterangan, 'ip' => $l->ip,
-                    'oleh' => $l->user?->name ?? 'Sistem', 'waktu' => $l->created_at->toIso8601String(),
+                    'oleh' => $l->user?->name ?? 'Akun dihapus', 'waktu' => $l->created_at->toIso8601String(),
                 ]),
             'daftarAksi' => ActivityLog::distinct()->orderBy('aksi')->pluck('aksi'),
             'filter' => ['aksi' => $aksi],
