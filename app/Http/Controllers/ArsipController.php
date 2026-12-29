@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\Peran;
 use App\Enums\Status;
+use App\Models\ActivityLog;
 use App\Models\Category;
 use App\Models\Division;
 use App\Models\Document;
@@ -65,6 +66,17 @@ class ArsipController extends Controller
         ]);
     }
 
+    public function beranda(Request $request, Document $document)
+    {
+        Gate::authorize('aturBeranda', $document);
+        $tampil = $request->validate(['tampil' => ['required', 'boolean']])['tampil'];
+
+        $document->update(['tampil_beranda' => $tampil]);
+        ActivityLog::catat('beranda', ($tampil ? 'Menampilkan' : 'Menyembunyikan')." di beranda: \"{$document->judul}\"");
+
+        return back()->with('sukses', $tampil ? 'Dokumen bisa tampil di beranda portal.' : 'Dokumen tidak lagi tampil di beranda portal.');
+    }
+
     public function show(Request $request, Document $document)
     {
         Gate::authorize('view', $document);
@@ -75,6 +87,7 @@ class ArsipController extends Controller
             'dokumen' => $document->ringkas() + [
                 'abstrak' => $document->abstrak,
                 'sumber' => $document->sumber,
+                'tampil_beranda' => $document->tampil_beranda,
                 'berkas_ukuran' => $document->berkas_ukuran,
                 'selesai_pada' => $document->selesai_pada?->toIso8601String(),
             ],
@@ -87,6 +100,7 @@ class ArsipController extends Controller
                 'waktu' => $l->created_at->toIso8601String(),
             ]),
             'boleh' => [
+                'beranda' => $user->can('aturBeranda', $document),
                 'ubah' => $user->can('update', $document),
                 'hapus' => $user->can('update', $document) && $document->status === Status::Draf,
                 'batalkan' => $user->can('cancel', $document),
