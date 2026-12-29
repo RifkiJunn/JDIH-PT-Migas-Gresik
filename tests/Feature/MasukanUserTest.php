@@ -74,6 +74,21 @@ class MasukanUserTest extends TestCase
         $this->assertSame(['database', 'mail'], $n->via(new User));
     }
 
+    public function test_email_memuat_dokumen_catatan_dan_tautan(): void
+    {
+        $dok = Document::firstOrFail();
+        $dok->judul = 'Perjanjian <b>A</b> & B';
+        $this->akun('karyawan.legal@ptgm.test')->notifyNow(
+            Pemberitahuan::dokumen($dok, 'Pesan', 'Perlu direvisi', 'Perbaiki.', 'Perbaiki pengajuan', "Baris satu\nBaris dua"), ['mail']);
+
+        $email = app('mailer')->getSymfonyTransport()->messages()->last()->getOriginalMessage();
+        $this->assertSame('Perlu direvisi: Perjanjian <b>A</b> & B', $email->getSubject());
+        $this->assertStringContainsString('Perjanjian &lt;b&gt;A&lt;/b&gt; &amp; B', $email->getHtmlBody());
+        $this->assertStringContainsString("Baris satu<br />\nBaris dua", $email->getHtmlBody());
+        $this->assertStringContainsString(url("/arsip/{$dok->id}"), $email->getTextBody());
+        $this->assertCount(1, $email->getAttachments());
+    }
+
     public function test_pusat_notifikasi_menampilkan_dan_menyaring_milik_sendiri(): void
     {
         $u = $this->akun('karyawan.legal@ptgm.test');

@@ -30,7 +30,8 @@ class DocumentWorkflow
 
             $dok->update(['status' => Status::MenungguManajer]);
             $this->catat($dok, $user, 'ajukan');
-            Notification::send($manajer, new Pemberitahuan("Pengajuan baru menunggu approval Anda: {$dok->judul}", $this->url($dok)));
+            Notification::send($manajer, Pemberitahuan::dokumen($dok, "Pengajuan baru menunggu approval Anda: {$dok->judul}",
+                'Menunggu approval Anda', "{$dok->pengaju->name} mengajukan dokumen berikut.", 'Tinjau dokumen'));
         });
     }
 
@@ -43,15 +44,18 @@ class DocumentWorkflow
             if ($dok->status === Status::MenungguManajer) {
                 $dok->update(['status' => Status::MenungguGm]);
                 Notification::send(User::where('peran', Peran::Gm)->where('aktif', true)->get(),
-                    new Pemberitahuan("Pengajuan menunggu approval final: {$dok->judul}", $this->url($dok)));
+                    Pemberitahuan::dokumen($dok, "Pengajuan menunggu approval final: {$dok->judul}",
+                        'Menunggu approval final', 'Dokumen berikut sudah disetujui Manajer dan menunggu keputusan Anda.', 'Tinjau dokumen', $catatan));
                 $pesan = "Approval 1 disetujui: {$dok->judul}";
+                $email = ['Disetujui Manajer', 'Pengajuan Anda sekarang menunggu approval final dari GM.', 'Lihat pengajuan'];
             } else {
                 $dok->update(['status' => Status::MenungguTtd, 'sifat' => $sifat ?? $dok->sifat]);
                 $pesan = "Disetujui GM, silakan TTD basah lalu upload scan-nya: {$dok->judul}";
+                $email = ['Disetujui GM', 'Silakan TTD basah dokumen ini, lalu upload scan-nya.', 'Upload scan TTD'];
             }
 
             $this->catat($dok, $user, 'setujui', $catatan);
-            $dok->pengaju->notify(new Pemberitahuan($pesan, $this->url($dok)));
+            $dok->pengaju->notify(Pemberitahuan::dokumen($dok, $pesan, ...[...$email, $catatan]));
         });
     }
 
@@ -66,7 +70,8 @@ class DocumentWorkflow
 
             $dok->update(['status' => Status::Revisi]);
             $this->catat($dok, $user, 'tolak', trim($catatan));
-            $dok->pengaju->notify(new Pemberitahuan("Pengajuan perlu direvisi: {$dok->judul}", $this->url($dok)));
+            $dok->pengaju->notify(Pemberitahuan::dokumen($dok, "Pengajuan perlu direvisi: {$dok->judul}",
+                'Perlu direvisi', 'Perbaiki pengajuan ini sesuai catatan, lalu ajukan kembali.', 'Perbaiki pengajuan', trim($catatan)));
         });
     }
 
@@ -134,10 +139,5 @@ class DocumentWorkflow
         if (in_array($aksi, ['setujui', 'tolak'], true)) {
             ActivityLog::catat($aksi === 'setujui' ? 'approval' : 'penolakan', ucfirst($aksi)." \"{$dok->judul}\"", $user);
         }
-    }
-
-    private function url(Document $dok): string
-    {
-        return "/arsip/{$dok->id}";
     }
 }

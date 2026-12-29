@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Schedule;
 // FR-24: sekali per dokumen, untuk semua yang masuk masa "akan berakhir" dan belum diingatkan,
 // supaya hari yang terlewat (cron mati, dokumen baru selesai dengan sisa < 30 hari) tetap terkirim.
 Artisan::command('dokumen:pengingat', function () {
-    $dokumen = Document::akanBerakhir()->whereNull('diingatkan_pada')->get();
+    $dokumen = Document::akanBerakhir()->with('category', 'division', 'pengaju')->whereNull('diingatkan_pada')->get();
 
     foreach ($dokumen as $dok) {
         $penerima = User::where('aktif', true)
@@ -21,10 +21,12 @@ Artisan::command('dokumen:pengingat', function () {
             ->get();
 
         try {
-            Notification::send($penerima, new Pemberitahuan(
+            Notification::send($penerima, Pemberitahuan::dokumen(
+                $dok,
                 "Dokumen \"{$dok->judul}\" berakhir pada {$dok->tanggal_berakhir->translatedFormat('j F Y')}. Segera proses perpanjangan bila diperlukan.",
-                "/arsip/{$dok->id}",
-                subjek: 'Pengingat masa berlaku dokumen',
+                'Masa berlaku segera habis',
+                "Dokumen ini berakhir pada {$dok->tanggal_berakhir->translatedFormat('j F Y')}. Segera proses perpanjangan bila diperlukan.",
+                'Lihat dokumen',
             ));
             $dok->updateQuietly(['diingatkan_pada' => now()]);
         } catch (Throwable $e) {
